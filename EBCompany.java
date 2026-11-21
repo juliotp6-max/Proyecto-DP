@@ -55,12 +55,15 @@ public class EBCompany
      */
     public BikeStation getBikeStation(String id)
     {
-        for (BikeStation station : stations) {
+        BikeStation foundStation = null;
+        Iterator<BikeStation> it = stations.iterator();
+        while (it.hasNext() && foundStation == null) {
+            BikeStation station = it.next();
             if (station.getId().equals(id)) {
-                return station;
+                foundStation = station;
             }
         }
-        return null;
+        return foundStation;
     }
 
     /**
@@ -71,13 +74,21 @@ public class EBCompany
     }
     
     /**
+     * Establece el turno actual de la simulación.
+     * @param currentTurn El número de turno a establecer.
+     */
+    public void setCurrentTurn(int currentTurn) {
+        this.currentTurn = currentTurn;
+    }
+    
+    /**
      * Simula que avanza un turno en la compañía y en todas sus bicicletas.
      */
     public void step(){
-        currentTurn++;
         for(ElectricBike bike : subscribedBikes){
             bike.act();
         }
+        currentTurn++;
     }
     
     /**
@@ -87,14 +98,15 @@ public class EBCompany
      */
     public BikeStation getBikeStation(Location location)
     {
+        BikeStation foundStation = null;
         Iterator<BikeStation> it = stations.iterator();
-        while (it.hasNext()) {
+        while (it.hasNext() && foundStation == null) {
             BikeStation station = it.next();
             if (station.getLocation().equals(location)) {
-                return station;
+                foundStation = station;
             }
         }
-        return null;
+        return foundStation;
     }
 
     /**
@@ -136,5 +148,6 @@ public class EBCompany
     public void reset(){
         subscribedBikes.clear();
         stations.clear();
+        currentTurn = 0;
     }
 }

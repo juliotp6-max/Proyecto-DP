@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
+import java.util.Objects;
 
 /**
  * Modela una unidad de dársena (dock) dentro de una {@link BikeStation}.
@@ -157,5 +158,22 @@ public class Dock
      */
     public float recharge(ElectricBike bike) {
         return recharge(bike, chargingSpeed);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Dock other = (Dock) obj;
+        return Objects.equals(this.idDock, other.idDock);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(idDock);
     }
 }

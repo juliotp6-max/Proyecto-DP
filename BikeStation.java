@@ -44,14 +44,15 @@ public class BikeStation
      */
     public Dock getFreeDock()
     {
+        Dock freeDock = null;
         Iterator<Dock> it = docks.iterator();
-        while(it.hasNext()){
+        while (it.hasNext() && freeDock == null) {
             Dock dock = it.next();
-            if(dock.isFree()){
-                return dock;
+            if (dock.isFree()) {
+                freeDock = dock;
             }
         }
-        return null;
+        return freeDock;
     }
 
     /**

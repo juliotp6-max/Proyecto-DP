@@ -73,8 +73,9 @@ public class EBikeDemo
      */
     public void step(int step)
     {
-
+        company.setCurrentTurn(step);
         company.step();
+        company.setCurrentTurn(step);
 
         for (ElectricBike bike : bikes) {
             System.out.println(bike);
@@ -119,6 +120,7 @@ public class EBikeDemo
         }
         // Ordenamos la lista de bicicletas por ID
         Collections.sort(bikes, new ComparatorEBIdBike());
+        company.sortBikesById();
     }
     
     /**
@@ -189,13 +191,13 @@ public class EBikeDemo
      */
     private void showFinalInfo() {
         System.out.println("(-------------------)");
-        System.out.println("( Final information )");        
+        System.out.println("( Final information )");
         System.out.println("(-------------------)");
-        
+
         System.out.println("(-------------------)");
         System.out.println("( Electric Bikes    )");
         System.out.println("(-------------------)");
-        
+
         // Ordenamos las bicis por turno de llegada (creciente) y en caso de empate por ID (creciente)
         Collections.sort(bikes, Comparator.comparing(ElectricBike::getTurn)
                                           .thenComparing(ElectricBike::getIdBike));
@@ -205,27 +207,24 @@ public class EBikeDemo
                 System.out.println("(Dock: " + d.getId() + ")");
             }
         }
-        
+
         System.out.println("(-------------------)");
         System.out.println("( Bike Stations     )");
         System.out.println("(-------------------)");
-        
+
         // Ordenamos las estaciones por número de bicis cargadas (decreciente) y en caso de empate por ID (creciente)
-        Collections.sort(stations, Comparator.comparing((BikeStation s) -> {
-            int total = 0;
-            for (Dock d : s.getDocks()) {
-                total += d.getNumerEVRecharged();
-            }
-            return total;
-        }).reversed().thenComparing(BikeStation::getId));
+        Comparator<BikeStation> byRechargedDescThenId = Comparator
+                .comparingInt((BikeStation s) -> countRechargedBikes(s))
+                .reversed()
+                .thenComparing(BikeStation::getId);
+        Collections.sort(stations, byRechargedDescThenId);
 
         for (BikeStation station : stations) {
-            int total = 0;
-            for (Dock d : station.getDocks()) {
-                total += d.getNumerEVRecharged();
-            }
-            System.out.println("(BikeStation: " + station.getId() + ", " + total + ", " + station.getLocation() + ")");
-            
+            int total = countRechargedBikes(station);
+            System.out.println("(BikeStation: " + station.getId() + ", "
+                               + total + ", "
+                               + station.getLocation() + ")");
+
             for (Dock dock : station.getDocks()) {
                 System.out.println(dock);
                 for (ElectricBike b : dock.getBikesRecharged()) {
@@ -234,6 +233,15 @@ public class EBikeDemo
             }
         }
     }
+
+    private int countRechargedBikes(BikeStation station) {
+        int total = 0;
+        for (Dock d : station.getDocks()) {
+            total += d.getNumerEVRecharged();
+        }
+        return total;
+    }
+    
     
     /**
      * The main entry point for running the EBikeDemo simulation.

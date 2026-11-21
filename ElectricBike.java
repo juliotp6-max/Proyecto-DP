@@ -2,6 +2,7 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Comparator;
+import java.util.Objects;
 
 /**
  * Modela los elementos comunes de una bicicleta eléctrica (EB) que opera
@@ -172,33 +173,33 @@ public class ElectricBike
      * evaluando las distancias y la batería disponible.
      */
     public void calculateRechargingPosition()
-{
-    BikeStation bestStation = null;
-    int minTotalDistance = Integer.MAX_VALUE;
+    {
+        BikeStation bestStation = null;
+        int minTotalDistance = Integer.MAX_VALUE;
 
-    Iterator<BikeStation> it = company.getBikeStations().iterator();
+        Iterator<BikeStation> it = company.getBikeStations().iterator();
 
-    while (it.hasNext()) {
-        BikeStation station = it.next();
-        
-        if (!station.getLocation().equals(location) && enoughBattery(station.getLocation())) {
-            int distToStation = location.distance(station.getLocation());
-            int distStationToTarget = station.getLocation().distance(targetLocation);
-            int totalDist = distToStation + distStationToTarget;
+        while (it.hasNext()) {
+            BikeStation station = it.next();
             
-            if (totalDist < minTotalDistance) {
-                minTotalDistance = totalDist;
-                bestStation = station;
+            if (!station.getLocation().equals(location) && enoughBattery(station.getLocation())) {
+                int distToStation = location.distance(station.getLocation());
+                int distStationToTarget = station.getLocation().distance(targetLocation);
+                int totalDist = distToStation + distStationToTarget;
+                
+                if (totalDist < minTotalDistance) {
+                    minTotalDistance = totalDist;
+                    bestStation = station;
+                }
             }
         }
-    }
 
-    if (bestStation != null) {
-        rechargingLocation = bestStation.getLocation();
-    } else {
-        rechargingLocation = null;
+        if (bestStation != null) {
+            rechargingLocation = bestStation.getLocation();
+        } else {
+            rechargingLocation = null;
+        }
     }
-}
 
     /**
      * Obtiene la distancia estilo Manhattan hacia la ubicación de destino final desde la ubicación actual.
@@ -217,37 +218,34 @@ public class ElectricBike
      * La batería se carga a su capacidad máxima, se calcula el coste y se recalcula la ruta.
      */
     public void recharge()
-{
-    BikeStation station = company.getBikeStationAt(rechargingLocation);
-    if (station != null) {
-        Dock freeDock = station.getFreeDock();
-        if (freeDock != null) {
-            int whNeeded = batteryCapacity - batteryLevel;
-            if (whNeeded > 0) {
-                float cost = freeDock.recharge(this, whNeeded);
-                incrementCharges();
-                incrementChargesCost(cost);
-                totalWhCharged += whNeeded;
-                batteryLevel = batteryCapacity;
+    {
+        BikeStation station = company.getBikeStationAt(rechargingLocation);
+        if (station != null) {
+            Dock freeDock = station.getFreeDock();
+            if (freeDock != null) {
+                int whNeeded = batteryCapacity - batteryLevel;
+                if (whNeeded > 0) {
+                    float cost = freeDock.recharge(this, whNeeded);
+                    incrementCharges();
+                    incrementChargesCost(cost);
+                    totalWhCharged += whNeeded;
+                    batteryLevel = batteryCapacity;
 
-                int currentTurn = company.getCurrentTurn();
-                // Formato exacto según el Anexo I del PDF (sin guion y con los asteriscos)
-                System.out.println("(step: " + currentTurn + " ElectricBike: " + id + 
-                                    " recharges: " + whNeeded + "wh at dock: " + freeDock.getId() + 
-                                    " with cost: " + cost + "€ ********)");
+                    int currentTurn = company.getCurrentTurn();
+                    // Formato exacto según el Anexo I del PDF (sin guion y con los asteriscos)
+                    System.out.println("(step: " + currentTurn + " ElectricBike: " + id + 
+                                        " recharges: " + whNeeded + "wh at dock: " + freeDock.getId() + 
+                                        " with cost: " + cost + "€ ********)");
+                }
+                if (!docks.contains(freeDock)) {
+                    docks.add(freeDock);
+                }
+                // Solo limpiamos la ruta de recarga y recalculamos si pudo recargar con éxito
+                rechargingLocation = null;
+                calculateRoute();
             }
-            if (!docks.contains(freeDock)) {
-                docks.add(freeDock);
-            }
-            // Solo limpiamos la ruta de recarga y recalculamos si pudo recargar con éxito
-            rechargingLocation = null;
-            calculateRoute();
-        } else {
-            // Si no hay ningún dock libre, la bicicleta se queda en esta posición sin moverse 
-            // hasta el final de la simulación (mantenemos rechargingLocation o bloqueamos el movimiento).
         }
     }
-}
 
     /**
      * Incrementa el contador de recargas realizadas por esta bicicleta.
@@ -272,35 +270,38 @@ public class ElectricBike
      * Ejecuta un único paso de las acciones de la bicicleta.
      * Se desplaza un paso hacia el destino (de recarga o final) o permanece inactiva.
      */
-public void act()
-{
-
-    if (rechargingLocation == null && !enoughBattery(targetLocation)) {
-        idleCount++;
-        return;
-    }
-
-    Location destination = (rechargingLocation != null) ? rechargingLocation : targetLocation;
-
-    if (location.equals(destination)) {
-        if (location.equals(targetLocation)) {
-            if (turn == Integer.MAX_VALUE) {
-                turn = company.getCurrentTurn();
-                System.out.println("(step: " + turn + " ElectricBike: " + id + " at target destination ********)");
-            }
+    public void act()
+    {
+        if (rechargingLocation == null && !enoughBattery(targetLocation)) {
             idleCount++;
-        } else if (location.equals(rechargingLocation)) {
-            recharge();
+            return;
         }
-    } else {
+
+        if (location.equals(targetLocation)) {
+            registerArrivalAtTarget();
+            return;
+        }
+
+        Location destination = (rechargingLocation != null) ? rechargingLocation : targetLocation;
         setLocation(location.nextLocation(destination));
         reduceBatteryLevel();
 
-        if (location.equals(rechargingLocation)) {
+        if (rechargingLocation != null && location.equals(rechargingLocation)) {
             recharge();
+        } else if (location.equals(targetLocation)) {
+            registerArrivalAtTarget();
         }
     }
-}
+
+    private void registerArrivalAtTarget()
+    {
+        if (turn == Integer.MAX_VALUE) {
+            turn = company.getCurrentTurn();
+            System.out.println("(step: " + turn + " ElectricBike: " + id + " at target destination ********)");
+        } else {
+            idleCount++;
+        }
+    }
 
     /**
      * Reduce el nivel de batería por el coste de un paso de movimiento (5 wh).
@@ -343,5 +344,22 @@ public void act()
 
     public List<Dock> getDocks() {
         return docks;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        ElectricBike other = (ElectricBike) obj;
+        return Objects.equals(this.id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }
