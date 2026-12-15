@@ -1,252 +1,249 @@
-import java.util.*;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
- * Provides a simple demonstration and simulation environment for the 
- * Electric Bike (EB) and Bike Station model.
- * It sets up the environment and runs the simulation for a fixed number of steps.
- *
- * Scenarios: 
- * <ul>
- * <li>Demo SIMPLE (demo=DemoType.SIMPLE): Two bikes are created.</li>
- * <li>Demo MEDIUM (demo=DemoType.MEDIUM): Five bikes are created.</li>
- * <li>Demo ADVANCED(demo=DemoType.ADVANCED): Eight bikes are created.</li>
- * </ul>
- * @author DP Classes
- * @version 2026
+ * Gestiona la simulación de desplazamientos y recargas de las bicicletas eléctricas
+ * sobre la red de estaciones de EBCompany, mostrando información inicial,
+ * cada paso de ejecución e información final según el Anexo I.
  */
 public class EBikeDemo
 {
-    /** The maximum X coordinate for the grid (number of rows). */
-    public static final int MAXX = 20; 
-    /** The maximum Y coordinate for the grid (number of columns). */
-    public static final int MAXY = 20; 
-    
-    /** The maximum number of turns. */
     public static final int MAXSTEPS = 50;
-    
-    /** The company managing the EBs and Bike stations. */
+    public static final DemoType DEMO = DemoType.SIMPLE;
+
     private EBCompany company;
-    
-    /** The simulation's bikes; they are the electric bikes of the company. 
-     * @see ElectricBike 
-     */
-    private List<ElectricBike> bikes; 
-    
-    /** The bike stations available in the city. 
-     * @see BikeStation 
-     */
+    private List<ElectricBike> bikes;
     private List<BikeStation> stations;
-    
-    /** Constant for selecting the demo scenario, using the {@link DemoType} enumeration. */
-    private static final DemoType DEMO = DemoType.SIMPLE;
-        
+
     /**
-     * Constructor for objects of class EBikeDemo.
-     * Initializes the company, bikes, and stations lists, and sets the number of 
-     * bikes based on the {@code DEMO} constant before calling {@code reset()}.
+     * Comparador para ordenar bicicletas al final por turno de llegada ascendente
+     * (las que no han llegado van al final) y, en empate, por idBike ascendente.
+     */
+    public static final Comparator<ElectricBike> COMPARADOR_ARRIVAL_TURN_THEN_ID = (b1, b2) -> {
+        int turnCompare = Integer.compare(b1.getTurn(), b2.getTurn());
+        if (turnCompare != 0) {
+            return turnCompare;
+        }
+        return b1.getIdBike().compareTo(b2.getIdBike());
+    };
+
+    /**
+     * Constructor de EBikeDemo.
      */
     public EBikeDemo()
     {
-        company = new EBCompany("Compañía EBBike Cáceres");
-        bikes = new ArrayList<>();
-        stations = new ArrayList<>();
-        
+        this.company = new EBCompany("Compañía EBBike Cáceres");
+        this.bikes = new ArrayList<>();
+        this.stations = new ArrayList<>();
         reset();
     }
 
     /**
-     * Run the demo for a fixed number of steps (50 steps).
-     * In each step, all bikes perform their action.
+     * Reinicia la simulación, crea estaciones, docks y bicicletas según DEMO,
+     * calcula rutas iniciales y muestra la información inicial.
+     */
+    public void reset()
+    {
+        company.reset();
+        bikes.clear();
+        stations.clear();
+
+        createStationsAndDocks();
+        createBikesForDemo(DEMO);
+
+        for (ElectricBike bike : bikes) {
+            company.addElectricBike(bike);
+        }
+        for (BikeStation station : stations) {
+            company.addBikeStation(station);
+        }
+
+        bikes.sort(ElectricBike.COMPARADOR_EBIKE);
+        stations.sort(BikeStation.COMPARADOR_STATION_ID);
+
+        for (ElectricBike bike : bikes) {
+            bike.calculateRoute();
+        }
+
+        showInitialInfo();
+    }
+
+    private void createStationsAndDocks()
+    {
+        BikeStation cc00 = new BikeStation("CC00", new Location(5, 5));
+        cc00.addDock(new StandardDock("CC00_003", 80, 0.8f));
+        cc00.addDock(new StandardDock("CC00_002", 60, 0.6f));
+        cc00.addDock(new PriorityDock("CC00_001", 40, 0.4f));
+        cc00.addDock(new UltraFastDock("CC00_000", 20, 0.2f));
+
+        BikeStation cc01 = new BikeStation("CC01", new Location(15, 15));
+        cc01.addDock(new PriorityDock("CC01_002", 80, 0.6f));
+        cc01.addDock(new StandardDock("CC01_003", 80, 0.8f));
+        cc01.addDock(new UltraFastDock("CC01_001", 60, 0.4f));
+        cc01.addDock(new SolarDock("CC01_000", 40, 0.2f));
+
+        BikeStation cc02 = new BikeStation("CC02", new Location(5, 15));
+        cc02.addDock(new PriorityDock("CC02_003", 120, 0.8f));
+        cc02.addDock(new UltraFastDock("CC02_002", 100, 0.6f));
+        cc02.addDock(new SolarDock("CC02_001", 80, 0.4f));
+        cc02.addDock(new StandardDock("CC02_000", 20, 0.2f));
+
+        BikeStation cc03 = new BikeStation("CC03", new Location(15, 5));
+        cc03.addDock(new UltraFastDock("CC03_003", 140, 0.8f));
+        cc03.addDock(new SolarDock("CC03_002", 120, 0.6f));
+        cc03.addDock(new StandardDock("CC03_001", 40, 0.4f));
+        cc03.addDock(new StandardDock("CC03_000", 20, 0.2f));
+
+        stations.add(cc00);
+        stations.add(cc01);
+        stations.add(cc02);
+        stations.add(cc03);
+    }
+
+    private void createBikesForDemo(DemoType type)
+    {
+        bikes.add(new PriorityEB(company, new Location(1, 1), new Location(20, 20), "EBCC00", 20));
+        bikes.add(new CommonEB(company, new Location(1, 1), new Location(20, 20), "EBCC01", 38));
+
+        if (type == DemoType.MEDIUM || type == DemoType.ADVANCED) {
+            bikes.add(new UrbanEB(company, new Location(1, 19), new Location(19, 1), "EBCC02", 54));
+            bikes.add(new PremiumEB(company, new Location(1, 19), new Location(19, 1), "EBCC03", 68));
+            bikes.add(new CommonEB(company, new Location(2, 2), new Location(18, 18), "EBCC04", 40));
+        }
+
+        if (type == DemoType.ADVANCED) {
+            bikes.add(new PriorityEB(company, new Location(3, 3), new Location(17, 17), "EBCC05", 24));
+            bikes.add(new UrbanEB(company, new Location(4, 4), new Location(16, 16), "EBCC06", 48));
+            bikes.add(new PremiumEB(company, new Location(0, 10), new Location(19, 10), "EBCC07", 60));
+        }
+    }
+
+    /**
+     * Muestra la información inicial de la compañía, bicicletas, estaciones y docks.
+     */
+    public void showInitialInfo()
+    {
+        System.out.println("(Compañía " + company.getName() + ")");
+        System.out.println("(-----------------------------------------)");
+        System.out.println("(Electric Bikes )");
+        System.out.println("(-----------------------------------------)");
+        for (ElectricBike bike : company.getSubscribedBikes()) {
+            System.out.println(bike.toStringSimple());
+        }
+        System.out.println("(-----------------------------------------)");
+        System.out.println("(Bike Stations )");
+        System.out.println("(-----------------------------------------)");
+        for (BikeStation station : company.getBikeStations()) {
+            System.out.println(station.toString());
+            for (Dock dock : station.getDocks()) {
+                System.out.println(dock.toString());
+            }
+        }
+        System.out.println("(-----------------------------------------)");
+        System.out.println("(Simulation start)");
+        System.out.println("(-----------------------------------------)");
+    }
+
+    /**
+     * Ejecuta la simulación durante MAXSTEPS pasos.
      */
     public void run()
-    {         
-        for(int step = 0; step < MAXSTEPS; step++) {
-            step(step);
+    {
+        run(MAXSTEPS);
+    }
+
+    /**
+     * Ejecuta la simulación durante el número de pasos indicado.
+     * @param steps Número de turnos a simular.
+     */
+    public void run(int steps)
+    {
+        for (int s = 0; s < steps; s++) {
+            step(s);
         }
-        // Mostramos la información final al terminar los pasos
         showFinalInfo();
     }
 
     /**
-     * Run the demo for one step by requesting all bikes to act.
-     * @param step The current step number of the simulation.
+     * Ejecuta un único paso de la simulación correspondiente al turno indicado.
+     * @param turnNumber Turno actual de la simulación.
      */
-    public void step(int step)
+    public void step(int turnNumber)
     {
-        company.setCurrentTurn(step);
-        company.step();
-        company.setCurrentTurn(step);
-
-        for (ElectricBike bike : bikes) {
-            System.out.println(bike);
+        company.setCurrentTurn(turnNumber);
+        for (ElectricBike bike : company.getSubscribedBikes()) {
+            bike.calculateRoute();
+            bike.act();
+            System.out.println(bike.toString());
         }
     }
 
     /**
-     * Reset the demo to a starting point.
-     * Clears existing bikes and stations, resets the company, and re-creates
-     * the initial setup.
+     * Muestra la información final: bicicletas ordenadas por turno de llegada e id,
+     * estaciones ordenadas por bicicletas recargadas e id, y (Company Info).
      */
-    public void reset()
+    public void showFinalInfo()
     {
-        bikes.clear();
-        stations.clear();
-        
-        // Reseteamos la información de la compañía si procede
-        company.reset(); 
-        
-        createElectricBikes();
-        createStations(); 
-        createDocks();
-        configureRoutes();
-        showInitialInfo();
-    }
-    
-    /**
-     * Creates the {@link ElectricBike}s based on {@code numBikesCreated}, assigns them
-     * starting and target {@link Location}s, and adds them to the company.
-     * The bikes list is sorted using the corresponding comparator.
-     */
-    private void createElectricBikes() {
-        Location [] locations = {new Location(10,13), new Location(8,4), new Location(8,4), new Location(15,10), 
-                                new Location(1,1), new Location(2,2), new Location(11,13), new Location(14,16)};
-        Location [] targetLocations = {new Location(1,1), new Location(19,19), new Location(12,17), new Location(4,4), 
-                                        new Location(1,10), new Location(5,5), new Location(8,7), new Location(19,19)};
-                                        
-        for (int i = 0; i < DEMO.getNumBikesToCreate(); i++){
-            ElectricBike eb = new ElectricBike(company, locations[i], targetLocations[i], ("EBCC" + i), (i + 1) * 15);
-            company.addElectricBike(eb); 
-            bikes.add(eb);
-        }
-        // Ordenamos la lista de bicicletas por ID
-        Collections.sort(bikes, new ComparatorEBIdBike());
-        company.sortBikesById();
-    }
-    
-    /**
-     * Creates predefined {@link BikeStation}s and adds them to the company.
-     */
-    private void createStations() {  
-        Location [] locations = {new Location(10,5), new Location(10,11), new Location(14,16), new Location(8,4)};
-                            
-        for (int i = 0; i < DEMO.getNumStationsToCreate(); i++){
-            BikeStation b = new BikeStation("CC0" + i, locations[i]);
-            company.addBikeStation(b);
-            stations.add(b);
-        }
-    }
+        System.out.println("(-----------------------------------------)");
+        System.out.println("(Final information )");
+        System.out.println("(-----------------------------------------)");
+        System.out.println("(Electric Bikes )");
+        System.out.println("(-----------------------------------------)");
 
-    /**
-     * Creates a fixed number of {@link Dock} units for each {@link BikeStation}
-     * and orders the Docks within each station.
-     */
-    private void createDocks() {  
-        for (BikeStation station : stations){
-            for (int i = 0; i < DEMO.getNumDocksToCreate(); i++){
-                Dock d = new Dock(station.getId() + "_00" + i, ((i + 1) * 20), ((i + 1) * 0.20f));
-                station.addDock(d);
-            }
-        }    
-    }
-    
-     /**
-     * Instructs each {@link ElectricBike} to calculate its initial route.
-     */
-     private void configureRoutes() {
-         for (ElectricBike bike : bikes) {
-             bike.calculateRoute(); 
-         }
-     }
-
-    /**
-     * Displays the initial information for the simulation.
-     */
-    public void showInitialInfo() {
-        System.out.println("( Compañía EBBike Cáceres )");
-        System.out.println("(-------------------)");
-        System.out.println("( Electric Bikes    )");
-        System.out.println("(-------------------)");
-
-        for(ElectricBike bike : bikes){
-            System.out.println(bike.toStringSimple());
-        }
-        
-        System.out.println("(-------------------)");
-        System.out.println("( Bike Stations     )");
-        System.out.println("(-------------------)");
-       
-        // Ordenar estaciones por ID al inicio
-        Collections.sort(stations, Comparator.comparing(BikeStation::getId));
-        for(BikeStation station : stations){
-            System.out.println(station);
-        }
-        
-        System.out.println("(------------------)");
-        System.out.println("( Simulation start )");
-        System.out.println("(------------------)");
-    }
-
-    /**
-     * Displays the final information after the simulation has run.
-     */
-    private void showFinalInfo() {
-        System.out.println("(-------------------)");
-        System.out.println("( Final information )");
-        System.out.println("(-------------------)");
-
-        System.out.println("(-------------------)");
-        System.out.println("( Electric Bikes    )");
-        System.out.println("(-------------------)");
-
-        // Ordenamos las bicis por turno de llegada (creciente) y en caso de empate por ID (creciente)
-        Collections.sort(bikes, Comparator.comparing(ElectricBike::getTurn)
-                                          .thenComparing(ElectricBike::getIdBike));
-        for (ElectricBike bike : bikes) {
+        List<ElectricBike> orderedBikes = new ArrayList<>(company.getSubscribedBikes());
+        orderedBikes.sort(COMPARADOR_ARRIVAL_TURN_THEN_ID);
+        for (ElectricBike bike : orderedBikes) {
             System.out.println(bike.toStringSimple());
             for (Dock d : bike.getDocks()) {
                 System.out.println("(Dock: " + d.getId() + ")");
             }
         }
 
-        System.out.println("(-------------------)");
-        System.out.println("( Bike Stations     )");
-        System.out.println("(-------------------)");
+        System.out.println("(-----------------------------------------)");
+        System.out.println("(Bike Stations )");
+        System.out.println("(-----------------------------------------)");
 
-        // Ordenamos las estaciones por número de bicis cargadas (decreciente) y en caso de empate por ID (creciente)
-        Comparator<BikeStation> byRechargedDescThenId = Comparator
-                .comparingInt((BikeStation s) -> countRechargedBikes(s))
-                .reversed()
-                .thenComparing(BikeStation::getId);
-        Collections.sort(stations, byRechargedDescThenId);
-
-        for (BikeStation station : stations) {
-            int total = countRechargedBikes(station);
-            System.out.println("(BikeStation: " + station.getId() + ", "
-                               + total + ", "
-                               + station.getLocation() + ")");
-
+        List<BikeStation> orderedStations = new ArrayList<>(company.getBikeStations());
+        orderedStations.sort(EBCompany.COMPARADOR_STATION_RECHARGED_DESC);
+        for (BikeStation station : orderedStations) {
+            System.out.println(station.toString());
             for (Dock dock : station.getDocks()) {
-                System.out.println(dock);
-                for (ElectricBike b : dock.getBikesRecharged()) {
-                    System.out.println(b.toStringSimple());
+                System.out.println(dock.toString());
+                for (ElectricBike rechargedBike : dock.getBikesRecharged()) {
+                    System.out.println(rechargedBike.toStringSimple());
                 }
             }
         }
+
+        System.out.println("(-----------------------------------------)");
+        for (String infoLine : company.getCompanyInfoLines()) {
+            System.out.println(infoLine);
+        }
     }
 
-    private int countRechargedBikes(BikeStation station) {
-        int total = 0;
-        for (Dock d : station.getDocks()) {
-            total += d.getNumerEVRecharged();
-        }
-        return total;
-    }
-    
-    
     /**
-     * The main entry point for running the EBikeDemo simulation.
+     * Guarda una lista de líneas de salida en un fichero de texto.
+     * @param filePath Ruta del fichero destino.
+     * @param lines Líneas a escribir.
      */
-    public static void main() {
+    public static void writeOutputToFile(String filePath, List<String> lines)
+    {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+            for (String line : lines) {
+                writer.write(line);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            System.err.println("Error al escribir el fichero de salida: " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args)
+    {
         EBikeDemo demo = new EBikeDemo();
         demo.run();
     }

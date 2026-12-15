@@ -1,155 +1,142 @@
-import java.util.List;
-import java.util.Collections;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
- * Modela una estación de recarga de vehículos eléctricos.
- * Una estación de carga contiene múltiples unidades de dársenas ({@link Dock}).
- * @author DP classes 
- * @version 2026.10.13
+ * Representa una estación de bicicletas eléctricas con una localización
+ * y un conjunto ordenado de dársenas (Dock).
  */
 public class BikeStation
 {
     private String idStation;
     private Location location;
-    private List<Dock> docks;
+    private Set<Dock> docks;
+
+    public static final Comparator<BikeStation> COMPARADOR_STATION_ID =
+            Comparator.comparing(BikeStation::getIdStation);
 
     /**
-     * Constructor para objetos de la clase BikeStation (por defecto).
+     * Constructor de BikeStation.
+     * @param idStation Identificador de 4 caracteres (ej. CC01).
+     * @param location Localización de la estación.
      */
-    public BikeStation()
+    public BikeStation(String idStation, Location location)
     {
-        this.idStation = "CC01";
-        this.location = new Location(0, 0);
-        this.docks = new ArrayList<>();
-    }
-
-    /**
-     * Constructor para objetos de la clase BikeStation.
-     * @param id El identificador único de la estación.
-     * @param location La ubicación de la estación.
-     */
-    public BikeStation(String id, Location location)
-    {
-        this.idStation = id;
-        this.location = location;
-        this.docks = new ArrayList<>();
-    }
-    
-    /**
-     * Método con Iterator que devuelve un dock que esté vacío o nulo si están todos llenos.
-     * @return Un {@link Dock} libre, o null si no se encuentra ninguno.
-     */
-    public Dock getFreeDock()
-    {
-        Dock freeDock = null;
-        Iterator<Dock> it = docks.iterator();
-        while (it.hasNext() && freeDock == null) {
-            Dock dock = it.next();
-            if (dock.isFree()) {
-                freeDock = dock;
-            }
+        if (idStation == null || location == null) {
+            throw new NullPointerException("idStation and location must not be null.");
         }
-        return freeDock;
+        this.idStation = idStation;
+        this.location = location;
+        this.docks = new TreeSet<>(Dock.COMPARADOR_DOCK);
     }
 
-    /**
-     * @return El identificador único de la estación de carga.
-     */
-    public String getId()
+    public String getIdStation()
     {
         return idStation;
     }
-    
-    /**
-     * Método que devuelve la localización donde está la estación de bicicletas.
-     * @return La localización de la estación.
-     */
+
     public Location getLocation()
     {
         return location;
     }
 
-    /**
-     * Método que devuelve la colección docks.
-     * @return La lista de dársenas de la estación.
-     */
-    public List<Dock> getDocks()
+    public Set<Dock> getDocks()
     {
         return docks;
     }
-    
-    /**
-     * Método que permite añadir un nuevo dock de tipo Dock a la colección docks,
-     * manteniendo el orden establecido (decreciente por velocidad, creciente por tarifa, creciente por ID).
-     * @param dock El nuevo Dock a añadir.
-     */
-    public void addDock(Dock dock)
+
+    public boolean addDock(Dock dock)
     {
-        if (dock != null && !docks.contains(dock)) {
-            docks.add(dock);
-            sortDocks();
+        if (dock == null) {
+            return false;
         }
+        return docks.add(dock);
     }
-    
-    /**
-     * Ordena la colección de docks según los criterios de la Entrega Inicial:
-     * - Decreciente por velocidad de carga.
-     * - Creciente por tarifa de carga.
-     * - Creciente por identificador.
-     */
-    public void sortDocks()
+
+    public Dock getFreeDock()
     {
-        Collections.sort(docks, new Comparator<Dock>() {
-            @Override
-            public int compare(Dock d1, Dock d2) {
-                // 1. Decreciente por velocidad de carga
-                int speedCmp = Integer.compare(d2.getChargingSpeed(), d1.getChargingSpeed());
-                if (speedCmp != 0) {
-                    return speedCmp;
-                }
-                // 2. Creciente por tarifa de carga
-                int feeCmp = Float.compare(d1.getChargingFee(), d2.getChargingFee());
-                if (feeCmp != 0) {
-                    return feeCmp;
-                }
-                // 3. Creciente por identificador
-                return d1.getId().compareTo(d2.getId());
+        for (Dock d : docks) {
+            if (d.isFree()) {
+                return d;
             }
-        });
-    }
-    
-    /**
-     * Establece la ubicación actual de la estación de carga.
-     * @param location Dónde se encuentra. No debe ser nula.
-     * @throws NullPointerException Si location es nula.
-     */
-    public void setLocation(Location location)
-    {
-        if (location == null) {
-            throw new NullPointerException("Location must not be null.");
         }
-        this.location = location;    
+        return null;
     }
 
     /**
-     * Devuelve una representación en cadena de la estación de bicicletas.
-     * @return Una cadena que contiene los detalles de la estación.
+     * Devuelve el primer dock libre compatible con la bicicleta indicada.
+     * @param bike Bicicleta eléctrica.
+     * @return Primer dock compatible y libre, o null si no hay ninguno.
      */
-    @Override
-    public String toString() {
-        int totalBikes = 0;
+    public Dock getFirstCompatibleDock(ElectricBike bike)
+    {
         for (Dock d : docks) {
-            totalBikes += d.getNumerEVRecharged();
+            if (d.isFree() && d.isCompatible(bike)) {
+                return d;
+            }
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append("(BikeStation: ").append(idStation).append(", ").append(totalBikes).append(", ").append(location).append(")");
-        
-        for (Dock dock : docks) {
-            sb.append("\n").append(dock);
+        return null;
+    }
+
+    /**
+     * Devuelve el dock libre compatible más barato para la bicicleta indicada
+     * (considerando descuento en SolarDock y recargo en UltraFastDock para 1 wh).
+     * @param bike Bicicleta eléctrica.
+     * @return Dock más barato o null si no hay compatible libre.
+     */
+    public Dock getCheapestDock(ElectricBike bike)
+    {
+        Dock best = null;
+        float bestUnitCost = Float.MAX_VALUE;
+        for (Dock d : docks) {
+            if (d.isFree() && d.isCompatible(bike)) {
+                float unitCost = d.calculateCost(bike, 1);
+                if (unitCost < bestUnitCost) {
+                    bestUnitCost = unitCost;
+                    best = d;
+                }
+            }
         }
-        return sb.toString();
+        return best;
+    }
+
+    /**
+     * Devuelve el dock libre compatible con mayor velocidad de carga para la bicicleta indicada.
+     * @param bike Bicicleta eléctrica.
+     * @return Dock más rápido o null si no hay compatible libre.
+     */
+    public Dock getFastestDock(ElectricBike bike)
+    {
+        Dock best = null;
+        int bestSpeed = Integer.MIN_VALUE;
+        for (Dock d : docks) {
+            if (d.isFree() && d.isCompatible(bike)) {
+                if (d.getChargingSpeed() > bestSpeed) {
+                    bestSpeed = d.getChargingSpeed();
+                    best = d;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Número total de bicicletas recargadas en todos los docks de esta estación.
+     * @return Total de bicicletas recargadas.
+     */
+    public int getTotalBikesRecharged()
+    {
+        int total = 0;
+        for (Dock d : docks) {
+            total += d.getNumerEVRecharged();
+        }
+        return total;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "(BikeStation: " + idStation + ", " + getTotalBikesRecharged() + ", " + location + ")";
     }
 }

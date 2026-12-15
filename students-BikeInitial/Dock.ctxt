@@ -1,0 +1,31 @@
+#BlueJ class context
+#Tue Dec 15 14:03:58 CET 2026
+comment0.target=Dock
+comment1.params=id speed fee
+comment1.target=Dock(java.lang.String, int, float)
+comment10.params=bike
+comment10.target=void addBikeRecharged(ElectricBike)
+comment11.params=amount
+comment11.target=void updateAmountCollected(float)
+comment12.params=bike
+comment12.target=boolean isCompatible(ElectricBike)
+comment13.params=bike whCharged
+comment13.target=float calculateCost(ElectricBike, int)
+comment14.params=bike whCharged
+comment14.target=float recharge(ElectricBike, int)
+comment15.params=bike
+comment15.target=float recharge(ElectricBike)
+comment16.target=java.lang.String toString()
+comment17.params=obj
+comment17.target=boolean equals(java.lang.Object)
+comment18.target=int hashCode()
+comment2.target=java.lang.String getId()
+comment3.target=int getChargingSpeed()
+comment4.target=float getChargingFee()
+comment5.target=boolean isFree()
+comment6.params=free
+comment6.target=void setFree(boolean)
+comment7.target=float getAmountCollected()
+comment8.target=java.util.List getBikesRecharged()
+comment9.target=int getNumerEVRecharged()
+numComments=19

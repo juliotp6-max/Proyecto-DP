@@ -1,0 +1,30 @@
+#BlueJ class context
+#Tue Dec 15 14:03:57 CET 2026
+comment0.target=EBCompany
+comment0.text=\r\n Gestiona la compa\u00F1\u00EDa de bicicletas el\u00E9ctricas, sus bicicletas suscritas,\r\n las estaciones de carga, el turno actual y el registro de notificaciones de carga.\r\n
+comment1.params=name
+comment1.target=EBCompany(java.lang.String)
+comment1.text=\r\n Constructor de EBCompany.\r\n @param name Nombre de la compa\u00F1\u00EDa.\r\n
+comment10.params=dock bike
+comment10.target=void notifyCharge(Dock, ElectricBike)
+comment10.text=\r\n Registra una notificaci\u00F3n de carga realizada en un dock por una bicicleta.\r\n Mantiene los docks ordenados por su id y las bicicletas en orden de carga\r\n sin duplicar una bicicleta en el mismo dock.\r\n @param dock Dock donde se realiz\u00F3 la carga.\r\n @param bike Bicicleta que notifica la carga.\r\n
+comment11.target=java.util.Map getChargedNotificationsByDockId()
+comment12.target=void step()
+comment12.text=\r\n Ejecuta un turno de la simulaci\u00F3n para todas las bicicletas suscritas\r\n en orden creciente por idBike y calcula sus rutas.\r\n
+comment13.target=void reset()
+comment13.text=\r\n Reinicia bicicletas, estaciones y registros de notificaci\u00F3n de la compa\u00F1\u00EDa.\r\n
+comment14.target=java.util.List getCompanyInfoLines()
+comment14.text=\r\n Genera las l\u00EDneas de salida correspondientes a (Company Info).\r\n @return Lista de l\u00EDneas formateadas seg\u00FAn Anexo I.\r\n
+comment2.target=java.lang.String getName()
+comment3.target=java.util.Set getSubscribedBikes()
+comment4.target=java.util.Set getBikeStations()
+comment5.target=int getCurrentTurn()
+comment6.params=turn
+comment6.target=void setCurrentTurn(int)
+comment7.params=bike
+comment7.target=boolean addElectricBike(ElectricBike)
+comment8.params=station
+comment8.target=boolean addBikeStation(BikeStation)
+comment9.params=loc
+comment9.target=BikeStation getBikeStationAt(Location)
+numComments=15

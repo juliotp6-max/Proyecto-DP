@@ -1,0 +1,29 @@
+#BlueJ class context
+#Tue Dec 15 14:03:59 CET 2026
+comment0.target=EBikeDemo
+comment0.text=\r\n Gestiona la simulaci\u00F3n de desplazamientos y recargas de las bicicletas el\u00E9ctricas\r\n sobre la red de estaciones de EBCompany, mostrando informaci\u00F3n inicial,\r\n cada paso de ejecuci\u00F3n e informaci\u00F3n final seg\u00FAn el Anexo I.\r\n
+comment1.target=EBikeDemo()
+comment1.text=\r\n Constructor de EBikeDemo.\r\n
+comment10.params=filePath lines
+comment10.target=void writeOutputToFile(java.lang.String, java.util.List)
+comment10.text=\r\n Guarda una lista de l\u00EDneas de salida en un fichero de texto.\r\n @param filePath Ruta del fichero destino.\r\n @param lines L\u00EDneas a escribir.\r\n
+comment11.params=args
+comment11.target=void main(java.lang.String[])
+comment2.target=void reset()
+comment2.text=\r\n Reinicia la simulaci\u00F3n, crea estaciones, docks y bicicletas seg\u00FAn DEMO,\r\n calcula rutas iniciales y muestra la informaci\u00F3n inicial.\r\n
+comment3.target=void createStationsAndDocks()
+comment4.params=type
+comment4.target=void createBikesForDemo(DemoType)
+comment5.target=void showInitialInfo()
+comment5.text=\r\n Muestra la informaci\u00F3n inicial de la compa\u00F1\u00EDa, bicicletas, estaciones y docks.\r\n
+comment6.target=void run()
+comment6.text=\r\n Ejecuta la simulaci\u00F3n durante MAXSTEPS pasos.\r\n
+comment7.params=steps
+comment7.target=void run(int)
+comment7.text=\r\n Ejecuta la simulaci\u00F3n durante el n\u00FAmero de pasos indicado.\r\n @param steps N\u00FAmero de turnos a simular.\r\n
+comment8.params=turnNumber
+comment8.target=void step(int)
+comment8.text=\r\n Ejecuta un \u00FAnico paso de la simulaci\u00F3n correspondiente al turno indicado.\r\n @param turnNumber Turno actual de la simulaci\u00F3n.\r\n
+comment9.target=void showFinalInfo()
+comment9.text=\r\n Muestra la informaci\u00F3n final\: bicicletas ordenadas por turno de llegada e id,\r\n estaciones ordenadas por bicicletas recargadas e id, y (Company Info).\r\n
+numComments=12

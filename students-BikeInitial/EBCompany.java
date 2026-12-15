@@ -1,153 +1,168 @@
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
- * Modela el funcionamiento de una compañía de bicicletas eléctricas (EB).
- * Gestiona una flota de {@link ElectricBike} y una red de {@link BikeStation}.
- * @author David J. Barnes y Michael Kölling
- * @author DP classes
- * @version 2026.10.13
+ * Gestiona la compañía de bicicletas eléctricas, sus bicicletas suscritas,
+ * las estaciones de carga, el turno actual y el registro de notificaciones de carga.
  */
-public class EBCompany  
+public class EBCompany
 {
     private String name;
-    private List<ElectricBike> subscribedBikes;
-    private List<BikeStation> stations;
+    private Set<ElectricBike> subscribedBikes;
+    private Set<BikeStation> stations;
     private int currentTurn;
+    private Map<String, List<ElectricBike>> chargedNotificationsByDockId;
+    private Map<String, Dock> notifiedDocksById;
+
+    public static final Comparator<BikeStation> COMPARADOR_STATION_RECHARGED_DESC =
+            Comparator.comparingInt(BikeStation::getTotalBikesRecharged)
+                    .reversed()
+                    .thenComparing(BikeStation::getIdStation);
 
     /**
-     * Constructor para objetos de la clase EBCompany.
-     * @param name El nombre de la compañía.
+     * Constructor de EBCompany.
+     * @param name Nombre de la compañía.
      */
     public EBCompany(String name)
     {
+        if (name == null) {
+            throw new NullPointerException("Company name must not be null.");
+        }
         this.name = name;
-        this.subscribedBikes = new ArrayList<>();
-        this.stations = new ArrayList<>();
+        this.subscribedBikes = new TreeSet<>(ElectricBike.COMPARADOR_EBIKE);
+        this.stations = new TreeSet<>(BikeStation.COMPARADOR_STATION_ID);
         this.currentTurn = 0;
+        this.chargedNotificationsByDockId = new TreeMap<>();
+        this.notifiedDocksById = new TreeMap<>();
     }
 
-    /**
-     * Añade una {@link ElectricBike} a la flota de la compañía.
-     * @param bike La bicicleta eléctrica a añadir.
-     */
-    public void addElectricBike(ElectricBike bike)
-    {        
-        if (bike != null && !subscribedBikes.contains(bike)) {
-            subscribedBikes.add(bike);
-        }
-    }
-
-    /**
-     * Añade una {@link BikeStation} a la red de la compañía.
-     * @param station La estación de bicicletas a añadir.
-     */
-    public void addBikeStation(BikeStation station)
-    {        
-        if (station != null && !stations.contains(station)) {
-            stations.add(station);
-        }
-    }
-    
-    /**
-     * Recupera una {@link BikeStation} por su ID único.
-     * @param id El ID de la estación a encontrar.
-     * @return La {@link BikeStation} con el ID coincidente, o {@code null} si no se encuentra.
-     */
-    public BikeStation getBikeStation(String id)
+    public String getName()
     {
-        BikeStation foundStation = null;
-        Iterator<BikeStation> it = stations.iterator();
-        while (it.hasNext() && foundStation == null) {
-            BikeStation station = it.next();
-            if (station.getId().equals(id)) {
-                foundStation = station;
-            }
-        }
-        return foundStation;
+        return name;
     }
 
-    /**
-     * @return El turno actual de la simulación.
-     */
-    public int getCurrentTurn(){
+    public Set<ElectricBike> getSubscribedBikes()
+    {
+        return subscribedBikes;
+    }
+
+    public Set<BikeStation> getBikeStations()
+    {
+        return stations;
+    }
+
+    public int getCurrentTurn()
+    {
         return currentTurn;
     }
-    
-    /**
-     * Establece el turno actual de la simulación.
-     * @param currentTurn El número de turno a establecer.
-     */
-    public void setCurrentTurn(int currentTurn) {
-        this.currentTurn = currentTurn;
+
+    public void setCurrentTurn(int turn)
+    {
+        this.currentTurn = turn;
     }
-    
+
+    public boolean addElectricBike(ElectricBike bike)
+    {
+        if (bike == null) {
+            return false;
+        }
+        return subscribedBikes.add(bike);
+    }
+
+    public boolean addBikeStation(BikeStation station)
+    {
+        if (station == null) {
+            return false;
+        }
+        return stations.add(station);
+    }
+
+    public BikeStation getBikeStationAt(Location loc)
+    {
+        if (loc == null) {
+            return null;
+        }
+        for (BikeStation s : stations) {
+            if (loc.equals(s.getLocation())) {
+                return s;
+            }
+        }
+        return null;
+    }
+
     /**
-     * Simula que avanza un turno en la compañía y en todas sus bicicletas.
+     * Registra una notificación de carga realizada en un dock por una bicicleta.
+     * Mantiene los docks ordenados por su id y las bicicletas en orden de carga
+     * sin duplicar una bicicleta en el mismo dock.
+     * @param dock Dock donde se realizó la carga.
+     * @param bike Bicicleta que notifica la carga.
      */
-    public void step(){
-        for(ElectricBike bike : subscribedBikes){
+    public void notifyCharge(Dock dock, ElectricBike bike)
+    {
+        if (dock == null || bike == null) {
+            return;
+        }
+        String dockId = dock.getId();
+        notifiedDocksById.putIfAbsent(dockId, dock);
+        List<ElectricBike> bikesForDock = chargedNotificationsByDockId.computeIfAbsent(dockId, k -> new ArrayList<>());
+        if (!bikesForDock.contains(bike)) {
+            bikesForDock.add(bike);
+        }
+    }
+
+    public Map<String, List<ElectricBike>> getChargedNotificationsByDockId()
+    {
+        return chargedNotificationsByDockId;
+    }
+
+    /**
+     * Ejecuta un turno de la simulación para todas las bicicletas suscritas
+     * en orden creciente por idBike y calcula sus rutas.
+     */
+    public void step()
+    {
+        for (ElectricBike bike : subscribedBikes) {
+            bike.calculateRoute();
             bike.act();
         }
         currentTurn++;
     }
-    
-    /**
-     * Recupera una {@link BikeStation} por su {@link Location} utilizando un Iterator.
-     * @param location La {@link Location} de la estación a encontrar.
-     * @return La {@link BikeStation} en la ubicación coincidente, o {@code null} si no se encuentra.
-     */
-    public BikeStation getBikeStation(Location location)
-    {
-        BikeStation foundStation = null;
-        Iterator<BikeStation> it = stations.iterator();
-        while (it.hasNext() && foundStation == null) {
-            BikeStation station = it.next();
-            if (station.getLocation().equals(location)) {
-                foundStation = station;
-            }
-        }
-        return foundStation;
-    }
 
     /**
-     * Recupera una {@link BikeStation} en una ubicación dada (alias utilizado por ElectricBike).
-     * @param location La ubicación a comprobar.
-     * @return La BikeStation en esa ubicación, o null si no hay ninguna.
+     * Reinicia bicicletas, estaciones y registros de notificación de la compañía.
      */
-    public BikeStation getBikeStationAt(Location location)
+    public void reset()
     {
-        return getBikeStation(location);
-    }
-
-    /**
-     * Devuelve la lista completa de estaciones de bicicletas gestionadas por la compañía.
-     * @return Lista de estaciones de bicicletas.
-     */
-    public List<BikeStation> getBikeStations()
-    {
-        return stations;
-    }
-    
-    /**
-     * Ordena las bicicletas suscritas de forma creciente por su ID.
-     */
-    public void sortBikesById() {
-        subscribedBikes.sort((b1, b2) -> b1.getIdBike().compareTo(b2.getIdBike()));
-    }
-    
-    /**
-     * @return El número total de {@link BikeStation} gestionadas.
-     */
-    public int getNumberOfStations(){
-        return stations.size();
-    }
-    
-    /**
-     * Limpia todas las bicicletas y estaciones gestionadas, restableciendo la compañía a un estado vacío.
-     */
-    public void reset(){
         subscribedBikes.clear();
         stations.clear();
+        chargedNotificationsByDockId.clear();
+        notifiedDocksById.clear();
         currentTurn = 0;
+    }
+
+    /**
+     * Genera las líneas de salida correspondientes a (Company Info).
+     * @return Lista de líneas formateadas según Anexo I.
+     */
+    public List<String> getCompanyInfoLines()
+    {
+        List<String> lines = new ArrayList<>();
+        lines.add("(Company Info)");
+        lines.add("(EBCompany: " + name + ")");
+        for (Map.Entry<String, List<ElectricBike>> entry : chargedNotificationsByDockId.entrySet()) {
+            Dock dock = notifiedDocksById.get(entry.getKey());
+            if (dock != null) {
+                lines.add(dock.toString());
+                for (ElectricBike bike : entry.getValue()) {
+                    lines.add(bike.toStringSimple());
+                }
+            }
+        }
+        return lines;
     }
 }

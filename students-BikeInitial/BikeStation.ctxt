@@ -1,0 +1,26 @@
+#BlueJ class context
+#Tue Dec 15 14:03:57 CET 2026
+comment0.target=BikeStation
+comment0.text=\r\n Representa una estaci\u00F3n de bicicletas el\u00E9ctricas con una localizaci\u00F3n\r\n y un conjunto ordenado de d\u00E1rsenas (Dock).\r\n
+comment1.params=idStation location
+comment1.target=BikeStation(java.lang.String, Location)
+comment1.text=\r\n Constructor de BikeStation.\r\n @param idStation Identificador de 4 caracteres (ej. CC01).\r\n @param location Localizaci\u00F3n de la estaci\u00F3n.\r\n
+comment10.target=int getTotalBikesRecharged()
+comment10.text=\r\n N\u00FAmero total de bicicletas recargadas en todos los docks de esta estaci\u00F3n.\r\n @return Total de bicicletas recargadas.\r\n
+comment11.target=java.lang.String toString()
+comment2.target=java.lang.String getIdStation()
+comment3.target=Location getLocation()
+comment4.target=java.util.Set getDocks()
+comment5.params=dock
+comment5.target=boolean addDock(Dock)
+comment6.target=Dock getFreeDock()
+comment7.params=bike
+comment7.target=Dock getFirstCompatibleDock(ElectricBike)
+comment7.text=\r\n Devuelve el primer dock libre compatible con la bicicleta indicada.\r\n @param bike Bicicleta el\u00E9ctrica.\r\n @return Primer dock compatible y libre, o null si no hay ninguno.\r\n
+comment8.params=bike
+comment8.target=Dock getCheapestDock(ElectricBike)
+comment8.text=\r\n Devuelve el dock libre compatible m\u00E1s barato para la bicicleta indicada\r\n (considerando descuento en SolarDock y recargo en UltraFastDock para 1 wh).\r\n @param bike Bicicleta el\u00E9ctrica.\r\n @return Dock m\u00E1s barato o null si no hay compatible libre.\r\n
+comment9.params=bike
+comment9.target=Dock getFastestDock(ElectricBike)
+comment9.text=\r\n Devuelve el dock libre compatible con mayor velocidad de carga para la bicicleta indicada.\r\n @param bike Bicicleta el\u00E9ctrica.\r\n @return Dock m\u00E1s r\u00E1pido o null si no hay compatible libre.\r\n
+numComments=12
