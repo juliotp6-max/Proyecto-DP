@@ -16,9 +16,9 @@ public class DockTest
     public void setUp()
     {
         // Fixture: creación de objetos base para los tests
-        dock = new Dock("CC01_01", 60, 0.5f);
+        dock = new StandardDock("CC01_01", 60, 0.5f);
         company = new EBCompany("Test Company");
-        bike = new ElectricBike(company, new Location(0, 0), new Location(5, 5), "EB01", 60);
+        bike = new CommonEB(company, new Location(0, 0), new Location(5, 5), "EB01", 60);
     }
 
     @After
@@ -27,7 +27,7 @@ public class DockTest
     }
 
     /**
-     * Prueba el método recharge, verificando el cálculo del coste, 
+     * Prueba el método recharge, verificando el cálculo del coste,
      * la actualización de lo recaudado y el registro de la bicicleta recargada.
      */
     @Test
@@ -45,5 +45,4 @@ public class DockTest
         assertEquals(20.0f, dock.getAmountCollected(), 0.001f);
         assertEquals(1, dock.getNumerEVRecharged());
     }
-
 }

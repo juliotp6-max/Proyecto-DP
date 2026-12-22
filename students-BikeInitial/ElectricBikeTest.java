@@ -22,13 +22,13 @@ public class ElectricBikeTest
         company = new EBCompany("Empresa Test");
         startLoc = new Location(0, 0);
         targetLoc = new Location(10, 10);
-        
+
         // Creamos una bicicleta con 60 wh de capacidad y cargada al máximo
-        bike = new ElectricBike(company, startLoc, targetLoc, "EBCC00", 60);
-        
+        bike = new CommonEB(company, startLoc, targetLoc, "EBCC00", 60);
+
         // Estación intermedia y dock
         station = new BikeStation("CC01", new Location(2, 2));
-        dock = new Dock("CC01_01", 60, 0.5f);
+        dock = new StandardDock("CC01_01", 60, 0.5f);
         station.addDock(dock);
         company.addBikeStation(station);
     }
@@ -64,14 +64,12 @@ public class ElectricBikeTest
     }
 
     /**
-     * Prueba el cálculo de la ruta cuando la batería no es suficiente 
+     * Prueba el cálculo de la ruta cuando la batería no es suficiente
      * para llegar al destino final y debe desviarse a una estación.
      */
     @Test
     public void testCalculateRoute()
     {
-        // Al calcular la ruta hacia (10, 10) con batería insuficiente para la distancia 10 (consume 50 wh si estuviera a media carga),
-        // debe asignar una posición de recarga.
         bike.calculateRoute();
         assertNotNull(bike.getStringRoute());
     }

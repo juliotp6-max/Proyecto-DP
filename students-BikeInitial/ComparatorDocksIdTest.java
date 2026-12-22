@@ -6,7 +6,7 @@ import org.junit.Test;
 /**
  * Pruebas unitarias para la clase ComparatorDocksId.
  * Compara docks por su ID en orden creciente.
- * 
+ *
  * @author DP classes
  * @version 2026.10.13
  */
@@ -23,8 +23,8 @@ public class ComparatorDocksIdTest
     @Before
     public void setUp()
     {
-        dock1 = new Dock("D01", 50, 0.10f);
-        dock2 = new Dock("D02", 50, 0.10f);
+        dock1 = new StandardDock("D01", 50, 0.10f);
+        dock2 = new StandardDock("D02", 50, 0.10f);
         comparator = new ComparatorDocksId();
     }
 
@@ -37,7 +37,8 @@ public class ComparatorDocksIdTest
     }
 
     @Test
-    public void testComparatorDocksId() {
+    public void testComparatorDocksId()
+    {
         // "D01" es menor alfabéticamente que "D02", el resultado debe ser negativo (< 0)
         assertTrue(comparator.compare(dock1, dock2) < 0);
     }

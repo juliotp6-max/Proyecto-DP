@@ -6,7 +6,7 @@ import org.junit.Test;
 /**
  * Pruebas unitarias para la clase ComparatorEBIdBike.
  * Compara bicicletas eléctricas por su ID en orden creciente.
- * 
+ *
  * @author DP classes
  * @version 2026.10.13
  */
@@ -25,9 +25,9 @@ public class ComparatorEBIdBikeTest
     {
         EBCompany company = new EBCompany("TestCompany");
         Location loc = new Location(0, 0);
-        
-        bike1 = new ElectricBike(company, loc, loc, "EB01", 100);
-        bike2 = new ElectricBike(company, loc, loc, "EB02", 100);
+
+        bike1 = new CommonEB(company, loc, loc, "EB01", 100);
+        bike2 = new CommonEB(company, loc, loc, "EB02", 100);
         comparator = new ComparatorEBIdBike();
     }
 
@@ -40,7 +40,8 @@ public class ComparatorEBIdBikeTest
     }
 
     @Test
-    public void testComparatorEBIdBike() {
+    public void testComparatorEBIdBike()
+    {
         // "EB01" es menor alfabéticamente que "EB02", el resultado debe ser negativo (< 0)
         assertTrue(comparator.compare(bike1, bike2) < 0);
     }
